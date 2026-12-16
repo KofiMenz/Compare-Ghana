@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "Compare Ghana",
+    "slug": "compare-ghana",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "compareghana",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F6F7F9",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mindseye.compareghana"
+    },
+    "android": {
+      "package": "com.mindseye.compareghana",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B6E4F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-splash-screen",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Compare Ghana uses your location to show shops near you."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#0B6E4F"
+        }
+      ]
+    ],
+    "extra": {
+      "developer": "MindsEYE Cr8tive Ltd.",
+      "router": {}
+    },
+    "owner": "mindseye-cr8tive"
+  }
+}
