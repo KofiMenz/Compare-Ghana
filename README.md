@@ -66,17 +66,42 @@ Seed the catalogue by adding documents to the `products`, `shops` and
 `promotions` collections (schema in `src/types/index.ts`). Set a user's
 `role` to `admin` in `users/{uid}` to manage catalogue data.
 
-## Payments
+## Payments backend (Cloud Functions)
 
-The app never stores secret keys. `src/services/payments.ts` calls your
-backend (`EXPO_PUBLIC_API_BASE_URL`), which must:
+The `functions/` directory contains a Firebase Cloud Functions (Express) API
+that holds all payment secrets server-side. The app calls it via
+`EXPO_PUBLIC_API_BASE_URL`.
 
-- `POST /payments/paystack/initialize` → returns `{ reference, authorization_url }`
-- `POST /payments/paystack/verify` → server-side verification with Paystack secret key
-- `POST /payments/hubtel/initialize` → returns `{ checkoutUrl, clientReference }`
-- `POST /payments/hubtel/verify` → server-side verification with Hubtel secret key
+Endpoints:
 
-Always verify transactions on the backend before fulfilling orders.
+- `GET /health`
+- `POST /payments/paystack/initialize` `{ amountGhs, email, metadata }` → `{ reference, authorization_url, access_code }`
+- `POST /payments/paystack/verify` `{ reference }` → `{ reference, status, amount, currency }`
+- `POST /payments/hubtel/initialize` `{ amountGhs, email, metadata }` → `{ checkoutUrl, clientReference }`
+- `POST /payments/hubtel/verify` `{ reference }` → `{ reference, status, amount, currency }`
+
+Every transaction is recorded in the `payments` Firestore collection.
+
+### Deploy
+
+```bash
+cd functions && npm install && cd ..
+firebase login
+firebase deploy --only functions
+
+# Set secrets (never commit these):
+firebase functions:secrets:set PAYSTACK_SECRET_KEY
+firebase functions:secrets:set PAYSTACK_PUBLIC_KEY
+firebase functions:secrets:set HUBTEL_CLIENT_ID
+firebase functions:secrets:set HUBTEL_CLIENT_SECRET
+firebase functions:secrets:set HUBTEL_MERCHANT_ACCOUNT
+```
+
+Then set `EXPO_PUBLIC_API_BASE_URL` in `.env` to the deployed function URL
+(e.g. `https://us-central1-<project>.cloudfunctions.net/api`) and rebuild.
+
+> Note: verify Hubtel's ResponseCode mapping (`0000` = success, `0001` =
+> pending) against your Hubtel account documentation before go-live.
 
 ## Building & deployment
 
@@ -107,5 +132,5 @@ App identifiers: `com.mindseye.compareghana` (Android package / iOS bundle ID).
 - [x] Seller registration & product listing (`/seller`, Seller Centre)
 - [x] Admin panel — role-gated stats + quick product/promotion creation (`/admin`)
 - [ ] Admin web dashboard (full product/seller/order management, analytics)
-- [ ] Cloud Functions / Node backend for payment verification & webhooks
+- [x] Cloud Functions payment backend (`functions/` — Paystack + Hubtel init/verify, Firestore `payments` records)
 - [ ] Order tracking & seller order management

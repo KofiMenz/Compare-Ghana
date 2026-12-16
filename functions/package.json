@@ -1,0 +1,14 @@
+{
+  "name": "compare-ghana-functions",
+  "description": "Compare Ghana backend — payment processing (Paystack + Hubtel)",
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.4.0",
+    "firebase-functions": "^6.4.0"
+  },
+  "private": true
+}
