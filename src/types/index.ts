@@ -46,6 +46,8 @@ export interface Product {
   offers: Offer[];
   rating?: number;
   reviewCount?: number;
+  /** uid of the seller who listed this product (admin-added products have none). */
+  ownerId?: string;
   createdAt?: string;
 }
 

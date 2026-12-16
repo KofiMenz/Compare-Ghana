@@ -15,11 +15,16 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // User profiles: readable by all signed-in users, writable by owner/admin.
+    // User profiles: readable by all signed-in users. Owners may update their
+    // own profile but cannot change their role (prevents self-promotion);
+    // role changes are admin-only.
     match /users/{uid} {
       allow read: if isSignedIn();
-      allow create: if isOwner(uid);
-      allow update: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+        && (!('role' in request.resource.data) || request.resource.data.role == 'customer');
+      allow update: if isAdmin()
+        || (isOwner(uid)
+          && request.resource.data.role in ['customer', 'seller']);
       allow delete: if isAdmin();
     }
 

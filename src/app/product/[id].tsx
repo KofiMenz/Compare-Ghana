@@ -8,7 +8,7 @@ import {
   TextInput,
   Alert,
 } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useCatalogue } from '../../hooks/useCatalogue';
 import { useFavourites, useCompareList } from '../../hooks/useFavourites';
@@ -21,6 +21,7 @@ import EmptyState from '../../components/EmptyState';
 
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const { products, loading } = useCatalogue();
   const { isFavourite, toggle } = useFavourites();
   const { inCompare, toggle: toggleCompare } = useCompareList();
@@ -149,6 +150,25 @@ export default function ProductDetailScreen() {
             <View style={styles.offerRight}>
               <PriceTag price={o.price} color={i === 0 ? colors.success : colors.text} />
               <View style={styles.offerActions}>
+                {o.available && (
+                  <TouchableOpacity
+                    style={styles.buyBtn}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/checkout',
+                        params: {
+                          productId: product.id,
+                          productName: product.name,
+                          shopId: o.shopId,
+                          shopName: o.shopName,
+                          price: String(o.price),
+                        },
+                      })
+                    }
+                  >
+                    <Text style={styles.buyBtnText}>Buy</Text>
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity
                   style={styles.enquireBtn}
                   onPress={() => {
@@ -280,6 +300,13 @@ const styles = StyleSheet.create({
   promo: { fontSize: 12, color: colors.accent, fontWeight: '600' },
   offerRight: { alignItems: 'flex-end', gap: 6 },
   offerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  buyBtn: {
+    backgroundColor: colors.accent,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  buyBtnText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   enquireBtn: {
     backgroundColor: colors.primary,
     borderRadius: 8,

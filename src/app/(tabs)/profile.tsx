@@ -68,6 +68,15 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Marketplace</Text>
+        <MenuRow icon="shield-checkmark-outline" label="Compare Insurance" route="/insurance" />
+        <MenuRow icon="storefront-outline" label="Seller Centre" route="/seller" />
+        {user.role === 'admin' && (
+          <MenuRow icon="settings-outline" label="Admin Dashboard" route="/admin" />
+        )}
+      </View>
+
+      <View style={styles.card}>
         <Text style={styles.sectionTitle}>Account</Text>
         <MenuRow icon="shield-checkmark-outline" label="Privacy & data" />
         <MenuRow icon="card-outline" label="Payment methods" />
@@ -94,14 +103,31 @@ export default function ProfileScreen() {
   );
 }
 
-function MenuRow({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
-  return (
-    <View style={styles.menuRow}>
+function MenuRow({
+  icon,
+  label,
+  route,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  route?: string;
+}) {
+  const router = useRouter();
+  const content = (
+    <>
       <Ionicons name={icon} size={20} color={colors.textMuted} />
       <Text style={styles.menuLabel}>{label}</Text>
       <Ionicons name="chevron-forward" size={16} color={colors.border} />
-    </View>
+    </>
   );
+  if (route) {
+    return (
+      <TouchableOpacity style={styles.menuRow} onPress={() => router.push(route as never)}>
+        {content}
+      </TouchableOpacity>
+    );
+  }
+  return <View style={styles.menuRow}>{content}</View>;
 }
 
 const styles = StyleSheet.create({

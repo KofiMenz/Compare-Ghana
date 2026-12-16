@@ -87,6 +87,18 @@ export default function HomeScreen() {
               </View>
             )}
 
+            {/* Insurance banner */}
+            <View style={styles.section}>
+              <TouchableOpacity style={styles.insuranceBanner} onPress={() => router.push('/insurance')}>
+                <Ionicons name="shield-checkmark" size={26} color={colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.insuranceTitle}>Compare Insurance</Text>
+                  <Text style={styles.insuranceDesc}>Motor, health, home & business plans across Ghana</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+
             {/* Categories */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Categories</Text>
@@ -171,6 +183,18 @@ const styles = StyleSheet.create({
   seeAll: { color: colors.primary, fontWeight: '600', fontSize: 13 },
   loading: { color: colors.textMuted, paddingVertical: 20, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  insuranceBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+  },
+  insuranceTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
+  insuranceDesc: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     backgroundColor: colors.surface,

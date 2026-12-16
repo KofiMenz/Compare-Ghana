@@ -101,9 +101,11 @@ App identifiers: `com.mindseye.compareghana` (Android package / iOS bundle ID).
 
 ## Roadmap
 
-- [ ] Seller registration & dashboards (product uploads, shop management)
-- [ ] Admin web dashboard (product/promotion/seller management, analytics)
-- [ ] Insurance plan comparison module
-- [ ] Push notifications (Expo push tokens → FCM)
-- [ ] Payment checkout UI wired to Paystack/Hubtel web flows
-- [ ] Cloud Functions backend for payment verification & webhooks
+- [x] Insurance plan comparison module (`/insurance`, Firestore `insurancePlans`)
+- [x] Push notifications — Expo push token registration stored on user doc
+- [x] Payment checkout UI — Paystack/Hubtel provider selection, hosted checkout via `expo-web-browser`, server-side verify (`/checkout`)
+- [x] Seller registration & product listing (`/seller`, Seller Centre)
+- [x] Admin panel — role-gated stats + quick product/promotion creation (`/admin`)
+- [ ] Admin web dashboard (full product/seller/order management, analytics)
+- [ ] Cloud Functions / Node backend for payment verification & webhooks
+- [ ] Order tracking & seller order management
