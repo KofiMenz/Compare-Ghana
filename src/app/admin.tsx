@@ -1,17 +1,22 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { collection, addDoc, getDocs, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, getDocs, serverTimestamp } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
 import { isAdmin } from '../services/seller';
+import { getAllOrders, updateOrderStatus } from '../services/orders';
 import { colors, radius } from '../config/theme';
-import { CATEGORIES, BRANDS, GHANA_REGIONS } from '../config/ghana';
+import { CATEGORIES } from '../config/ghana';
 import { getProducts, getShops, getPromotions } from '../services/products';
+import { Order, Product } from '../types';
+import PriceTag from '../components/PriceTag';
 
 export default function AdminScreen() {
   const { user } = useAuth();
   const [counts, setCounts] = useState({ products: 0, shops: 0, promotions: 0 });
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [catalogue, setCatalogue] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -25,8 +30,15 @@ export default function AdminScreen() {
   const [promoDesc, setPromoDesc] = useState('');
 
   const refresh = useCallback(async () => {
-    const [p, s, pr] = await Promise.all([getProducts(), getShops(), getPromotions()]);
+    const [p, s, pr, o] = await Promise.all([
+      getProducts(),
+      getShops(),
+      getPromotions(),
+      getAllOrders(),
+    ]);
     setCounts({ products: p.length, shops: s.length, promotions: pr.length });
+    setCatalogue(p);
+    setOrders(o);
     setLoading(false);
   }, []);
 
@@ -81,6 +93,24 @@ export default function AdminScreen() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const deleteProduct = (p: Product) => {
+    Alert.alert('Delete product', `Remove "${p.name}" from the catalogue?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteDoc(doc(db!, 'products', p.id));
+            await refresh();
+          } catch (e) {
+            Alert.alert('Delete failed', e instanceof Error ? e.message : 'Try again.');
+          }
+        },
+      },
+    ]);
   };
 
   const addPromotion = async () => {
@@ -159,11 +189,51 @@ export default function AdminScreen() {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Quick actions</Text>
-        <Text style={styles.note}>
-          Full product/seller/order management and analytics are on the Phase 2 roadmap. Manage data directly in
-          the Firebase console for now, or request the admin web dashboard.
-        </Text>
+        <Text style={styles.cardTitle}>Recent Orders ({orders.length})</Text>
+        {orders.length === 0 ? (
+          <Text style={styles.note}>No orders yet.</Text>
+        ) : (
+          orders.slice(0, 15).map((o) => (
+            <View key={o.id} style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>{o.productName}</Text>
+                <Text style={styles.rowMeta}>
+                  {o.shopName} · {o.userName ?? 'Customer'} · {o.provider}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                <PriceTag price={o.amount} size="sm" />
+                <View style={styles.rowActions}>
+                  <Text style={[styles.status, o.status === 'paid' && { color: colors.primary }]}>
+                    {o.status.toUpperCase()}
+                  </Text>
+                  {o.id && o.status === 'paid' && (
+                    <TouchableOpacity onPress={() => updateOrderStatus(o.id!, 'fulfilled').then(refresh)}>
+                      <Text style={styles.actionLink}>Fulfil</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+            </View>
+          ))
+        )}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Catalogue ({catalogue.length})</Text>
+        {catalogue.slice(0, 20).map((p) => (
+          <View key={p.id} style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>{p.name}</Text>
+              <Text style={styles.rowMeta}>
+                {p.brand} · {p.category} · {p.offers.length} offer(s)
+              </Text>
+            </View>
+            <TouchableOpacity onPress={() => deleteProduct(p)} hitSlop={8}>
+              <Ionicons name="trash-outline" size={18} color={colors.danger} />
+            </TouchableOpacity>
+          </View>
+        ))}
       </View>
     </ScrollView>
   );
@@ -222,4 +292,17 @@ const styles = StyleSheet.create({
   btn: { backgroundColor: colors.primary, borderRadius: radius.md, paddingVertical: 13, alignItems: 'center' },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   note: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    gap: 10,
+  },
+  rowTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
+  rowMeta: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  rowActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  status: { fontSize: 10, fontWeight: '800', color: colors.textMuted, letterSpacing: 0.5 },
+  actionLink: { fontSize: 11, color: colors.primary, fontWeight: '700' },
 });

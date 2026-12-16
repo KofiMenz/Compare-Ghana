@@ -1,4 +1,5 @@
 const { onRequest } = require('firebase-functions/v2/https');
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const express = require('express');
@@ -34,6 +35,40 @@ function recordPayment(data) {
     .doc(data.reference)
     .set({ ...data, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true })
     .catch((e) => console.error('payment record failed', e));
+}
+
+/**
+ * On successful verification, create an order in Firestore from the
+ * metadata stored at initialise time. Orders can therefore only be created
+ * by the backend after a real payment — never by the client.
+ */
+async function createOrderFromPayment(reference, provider, amountGhs, metadata) {
+  try {
+    if (!metadata.productId || !metadata.shopId) return;
+    let shopOwnerId = null;
+    try {
+      const shopSnap = await db.collection('shops').doc(metadata.shopId).get();
+      shopOwnerId = shopSnap.data()?.ownerId ?? null;
+    } catch {}
+    await db.collection('orders').add({
+      shopOwnerId,
+      productId: metadata.productId,
+      productName: metadata.productName ?? 'Product',
+      shopId: metadata.shopId,
+      shopName: metadata.shopName ?? 'Shop',
+      userId: metadata.userId ?? null,
+      userName: metadata.userName ?? null,
+      userPhone: metadata.userPhone ?? null,
+      amount: amountGhs,
+      currency: 'GHS',
+      provider,
+      paymentReference: reference,
+      status: 'paid',
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+  } catch (e) {
+    console.error('order creation failed', e);
+  }
 }
 
 /* ------------------------------ Paystack --------------------------- */
@@ -103,6 +138,9 @@ app.post('/payments/paystack/verify', async (req, res) => {
       amountGhs: tx.amount / 100,
       verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
+    if (status === 'success') {
+      await createOrderFromPayment(reference, 'paystack', tx.amount / 100, tx.metadata ?? {});
+    }
     res.json({
       reference,
       status,
@@ -191,6 +229,12 @@ app.post('/payments/hubtel/verify', async (req, res) => {
       status,
       verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
+    if (status === 'success') {
+      const paySnap = await db.collection('payments').doc(reference).get();
+      const meta = paySnap.data()?.metadata ?? {};
+      const amount = data?.data?.Amount ?? data?.Amount ?? paySnap.data()?.amountGhs ?? 0;
+      await createOrderFromPayment(reference, 'hubtel', Number(amount), meta);
+    }
     res.json({
       reference,
       status,
@@ -216,3 +260,35 @@ const secrets = [
 ];
 
 exports.api = onRequest({ secrets }, app);
+
+/* ------------------- Enquiry → push notification -------------------- */
+
+/**
+ * When a customer sends a shopping enquiry, push-notify the shop owner
+ * via the Expo push service (tokens stored on users/{uid}.pushToken).
+ */
+exports.onEnquiryCreated = onDocumentCreated('enquiries/{enquiryId}', async (event) => {
+  const enquiry = event.data?.data();
+  if (!enquiry?.shopId) return;
+  try {
+    const shopSnap = await db.collection('shops').doc(enquiry.shopId).get();
+    const ownerId = shopSnap.data()?.ownerId;
+    if (!ownerId) return;
+    const userSnap = await db.collection('users').doc(ownerId).get();
+    const token = userSnap.data()?.pushToken;
+    if (!token) return;
+    await fetch('https://exp.host/--/api/v2/push/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        to: token,
+        sound: 'default',
+        title: 'New enquiry on Compare Ghana',
+        body: `${enquiry.userName ?? 'A customer'} asked about ${enquiry.productName ?? 'your product'}.`,
+        data: { enquiryId: event.params.enquiryId, shopId: enquiry.shopId },
+      }),
+    });
+  } catch (e) {
+    console.error('enquiry push failed', e);
+  }
+});

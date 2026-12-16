@@ -56,10 +56,24 @@ service cloud.firestore {
 
     // Enquiries: customers create, shop owners/admins read+update.
     match /enquiries/{id} {
-      allow create: if isSignedIn();
+      // Guests may enquire without an account (product page allows it).
+      allow create: if true;
       allow read, update: if isAdmin()
         || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow delete: if isAdmin();
+    }
+
+    // Orders: created only by the backend (Admin SDK bypasses rules).
+    // Customers see their own orders; shop owners see orders for their shop;
+    // admins see everything. Status updates: owner/admin only.
+    match /orders/{id} {
+      allow read: if isAdmin()
+        || (isSignedIn() && (
+          resource.data.userId == request.auth.uid
+          || resource.data.shopOwnerId == request.auth.uid));
+      allow update: if isAdmin()
+        || (isSignedIn() && resource.data.shopOwnerId == request.auth.uid);
+      allow create, delete: if false;
     }
 
     // Payment records: server-side only (Admin SDK bypasses rules).

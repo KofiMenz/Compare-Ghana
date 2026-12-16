@@ -40,6 +40,8 @@ export default function CheckoutScreen() {
         shopId: params.shopId,
         productName: params.productName,
         shopName: params.shopName,
+        userId: user.uid,
+        userName: user.displayName ?? '',
       });
       setReference(init.reference);
 
@@ -47,7 +49,9 @@ export default function CheckoutScreen() {
         await WebBrowser.openBrowserAsync(init.checkoutUrl);
       }
 
-      // After the browser closes, verify with the backend.
+      // After the browser closes, verify with the backend. On success the
+      // Cloud Function records the payment AND creates the order — the
+      // client never writes orders directly.
       const result = await p.verify(init.reference);
       if (result.status === 'success') {
         setStep('done');

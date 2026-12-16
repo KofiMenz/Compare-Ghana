@@ -133,4 +133,6 @@ App identifiers: `com.mindseye.compareghana` (Android package / iOS bundle ID).
 - [x] Admin panel — role-gated stats + quick product/promotion creation (`/admin`)
 - [ ] Admin web dashboard (full product/seller/order management, analytics)
 - [x] Cloud Functions payment backend (`functions/` — Paystack + Hubtel init/verify, Firestore `payments` records)
-- [ ] Order tracking & seller order management
+- [x] Order management — orders created server-side on verified payment; seller fulfilment workflow; admin order list
+- [x] Push notifications — token registration + Cloud Function push on new enquiry
+- [x] Branded app icons & splash (`scripts/generate-assets.js`)

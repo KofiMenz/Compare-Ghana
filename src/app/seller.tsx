@@ -13,7 +13,8 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { addProduct, getMyProducts, getMyShop, isSeller, registerShop } from '../services/seller';
-import { Product, Shop } from '../types';
+import { getOrdersForShop, updateOrderStatus } from '../services/orders';
+import { Order, Product, Shop } from '../types';
 import { colors, radius } from '../config/theme';
 import { CATEGORIES, BRANDS, GHANA_REGIONS, Region } from '../config/ghana';
 import PriceTag from '../components/PriceTag';
@@ -23,6 +24,7 @@ export default function SellerScreen() {
   const router = useRouter();
   const [shop, setShop] = useState<Shop | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Shop registration form
@@ -46,6 +48,8 @@ export default function SellerScreen() {
       const [s, prods] = await Promise.all([getMyShop(), getMyProducts()]);
       setShop(s);
       setProducts(prods);
+      if (s) setOrders(await getOrdersForShop(s.id));
+      else setOrders([]);
     } catch {
       // not signed in or firebase off
     } finally {
@@ -201,6 +205,42 @@ export default function SellerScreen() {
       </View>
 
       <View style={styles.card}>
+        <Text style={styles.cardTitle}>Orders ({orders.length})</Text>
+        {orders.length === 0 ? (
+          <Text style={styles.emptyText}>No orders yet. Orders appear here after customers pay.</Text>
+        ) : (
+          orders.map((o) => (
+            <View key={o.id} style={styles.orderRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.productName}>{o.productName}</Text>
+                <Text style={styles.productMeta}>
+                  {o.userName ?? 'Customer'} · {o.paymentReference}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                <PriceTag price={o.amount} size="sm" />
+                <View style={styles.statusRow}>
+                  <Text style={[styles.statusText, o.status === 'paid' && { color: colors.primary }]}>
+                    {o.status.toUpperCase()}
+                  </Text>
+                  {o.status === 'paid' && o.id && (
+                    <TouchableOpacity
+                      onPress={async () => {
+                        await updateOrderStatus(o.id!, 'fulfilled');
+                        await refresh();
+                      }}
+                    >
+                      <Text style={styles.fulfilLink}>Mark fulfilled</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+            </View>
+          ))
+        )}
+      </View>
+
+      <View style={styles.card}>
         <Text style={styles.cardTitle}>Add a Product</Text>
         <TextInput style={styles.input} placeholder="Product name *" value={pName} onChangeText={setPName} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
@@ -287,4 +327,15 @@ const styles = StyleSheet.create({
   },
   productName: { fontSize: 14, fontWeight: '600', color: colors.text },
   productMeta: { fontSize: 12, color: colors.textMuted },
+  orderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    gap: 10,
+  },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  statusText: { fontSize: 10, fontWeight: '800', color: colors.textMuted, letterSpacing: 0.5 },
+  fulfilLink: { fontSize: 11, color: colors.primary, fontWeight: '700' },
 });

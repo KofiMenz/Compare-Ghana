@@ -90,6 +90,24 @@ export interface Enquiry {
   createdAt?: string;
 }
 
+export interface Order {
+  id?: string;
+  productId: string;
+  productName: string;
+  shopId: string;
+  shopName: string;
+  shopOwnerId?: string | null;
+  userId?: string;
+  userName?: string;
+  userPhone?: string;
+  amount: number;
+  currency: 'GHS';
+  provider: 'paystack' | 'hubtel';
+  paymentReference: string;
+  status: 'pending' | 'paid' | 'fulfilled' | 'cancelled';
+  createdAt?: string;
+}
+
 export interface AppUser {
   uid: string;
   email: string | null;
